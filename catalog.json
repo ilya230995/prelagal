@@ -1,0 +1,14 @@
+[
+  {"name": "Cloud Service Agreement", "description": "Common Paper standard Cloud Service Agreement for SaaS and cloud subscriptions.", "filename": "templates/CSA.md"},
+  {"name": "Design Partner Agreement", "description": "Common Paper standard agreement for early-access design partners trying a product and giving feedback.", "filename": "templates/Design-Partner-Agreement.md"},
+  {"name": "AI Addendum", "description": "Common Paper standard addendum covering use of AI services, input and output terms.", "filename": "templates/AI-Addendum.md"},
+  {"name": "Pilot Agreement", "description": "Common Paper standard agreement for a time-limited pilot or evaluation of a product.", "filename": "templates/Pilot-Agreement.md"},
+  {"name": "Professional Services Agreement", "description": "Common Paper standard agreement for professional services performed under statements of work.", "filename": "templates/PSA.md"},
+  {"name": "Partnership Agreement", "description": "Common Paper standard agreement governing a business partnership between two parties.", "filename": "templates/Partnership-Agreement.md"},
+  {"name": "Business Associate Agreement", "description": "Common Paper standard HIPAA Business Associate Agreement for handling protected health information.", "filename": "templates/BAA.md"},
+  {"name": "Service Level Agreement", "description": "Common Paper Service Level Agreement defining uptime targets and support response commitments.", "filename": "templates/SLA.md"},
+  {"name": "Software License Agreement", "description": "Common Paper standard agreement licensing software to a customer.", "filename": "templates/Software-License-Agreement.md"},
+  {"name": "Data Processing Agreement", "description": "Common Paper Data Processing Agreement for processing personal data on behalf of a customer.", "filename": "templates/DPA.md"},
+  {"name": "Mutual Non-Disclosure Agreement (Cover Page)", "description": "Cover page of the Common Paper Mutual NDA, where the parties fill in deal-specific terms.", "filename": "templates/Mutual-NDA-coverpage.md"},
+  {"name": "Mutual Non-Disclosure Agreement (Standard Terms)", "description": "Standard terms of the Common Paper Mutual NDA, incorporated with the cover page.", "filename": "templates/Mutual-NDA.md"}
+]
