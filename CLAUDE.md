@@ -53,3 +53,19 @@ Backend available at http://localhost:8000
 - Purple Secondary: `#753991` (submit buttons)
 - Dark Navy: `#032147` (headings)
 - Gray Text: `#888888`
+
+## Implemented so far
+
+- **PL-3 – Mutual NDA creator:** Next.js app in `frontend/` (form, live preview, PDF download via jsPDF) using `templates/Mutual-NDA.md`. Logic in `frontend/lib/nda.ts`, tested with vitest (`npm test`).
+- **PL-4 – V1 foundation (no new product features):**
+  - Frontend is a static Next.js export (`output: "export"` in `frontend/next.config.ts`, built to `frontend/out`). `cacheComponents` and `partialPrefetching` are removed because they are incompatible with export mode.
+  - `backend/` is a uv + FastAPI project (`backend/app/main.py`). It exposes `GET /api/health` and serves `frontend/out` at `/`. Dependencies are locked in `backend/uv.lock`.
+  - SQLite DB (`backend/app/db.py`) is deleted and recreated on every startup (`DATABASE_PATH`, default `/tmp/prelegal.db`). Only the `users` table exists (id, email, password_hash, created_at).
+  - Multi-stage `Dockerfile` (node build, then python + uv, started with `uv run --no-sync`). Run `docker build`/`run` via the scripts; they need `.env` in the project root.
+  - `scripts/start.sh` / `stop.sh` hold the logic; `start-mac.sh`, `start-linux.sh`, `stop-mac.sh`, `stop-linux.sh` wrap them; `start-windows.ps1` / `stop-windows.ps1` are separate (the Windows scripts are untested).
+  - Backend tests: `cd backend && uv run pytest`.
+  - App runs at http://localhost:8000.
+
+### Not yet implemented
+- Sign-up / sign-in endpoints and UI (only the `users` table exists).
+- AI chat, the other 10 document types, and document persistence (the current UI only supports the Mutual NDA).
