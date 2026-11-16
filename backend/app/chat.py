@@ -6,12 +6,16 @@ before one is chosen) and its field values on every turn. Events, one JSON objec
     {"type": "delta", "text": "..."}                    0..n  pieces of the assistant's reply
     {"type": "document", "id": "...", "values": {...}}  0..1  switched document + carried-over values
     {"type": "fields", "updates": {...}}                0..1  validated changes for the current document
+    {"type": "question", "text": "..."}                 0..1  follow-up question (none once complete)
     {"type": "done"}                                    last line on success
     {"type": "error", "message": "..."}                 last line on failure (replaces "done")
 
 Document switches: every turn schema starts with ``switch_to``. When the model sets it, the first
 call is stopped before any reply streams and the turn is re-run once against the new document's
 prompt and schema, after a ``document`` event that replaces the client's document and values.
+
+Follow-up questions: the ``question`` event comes after ``fields`` because whether one is due
+depends on this turn's updates (see documents/followup.py).
 """
 
 import json
@@ -27,6 +31,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import llm
 from .documents import MANIFEST, ROUTER_TURN, DocumentSpec, get_spec
+from .documents.followup import follow_up
 from .documents.prompts import build_messages
 
 log = logging.getLogger(__name__)
@@ -95,8 +100,11 @@ def _run_turn(
                 if allow_switch and (target := _switch_target(turn.switch_to, spec)):
                     yield target
                     return
-                if spec is not None and (updates := spec.extract_updates(turn)):
+                updates = spec.extract_updates(turn) if spec is not None else {}
+                if updates:
                     yield {"type": "fields", "updates": updates}
+                if question := follow_up(spec, values, updates, turn.question, turn.reply):
+                    yield {"type": "question", "text": question}
     finally:
         stream.close()  # stops the upstream LLM stream if we returned early
 

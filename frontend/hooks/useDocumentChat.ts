@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { todayIso } from "@/lib/blocks";
-import { buildChatRequest, type ChatMsg } from "@/lib/chat";
+import { applyReplyEvent, buildChatRequest, type ChatMsg } from "@/lib/chat";
 import { streamChat } from "@/lib/chatClient";
 import { applyEvent, type DocState } from "@/lib/chatState";
 import type { Registry } from "@/lib/documents/registry";
@@ -50,9 +50,9 @@ export function useDocumentChat(registry: Registry, greeting: ChatMsg) {
       let gotReply = false;
       try {
         for await (const event of streamChat(request, ctrl.signal)) {
-          if (event.type === "delta") {
+          if (event.type === "delta" || event.type === "question") {
             gotReply = true;
-            setMessages((ms) => ms.map((m) => (m.id === replyId ? { ...m, content: m.content + event.text } : m)));
+            setMessages((ms) => ms.map((m) => (m.id === replyId ? applyReplyEvent(m, event) : m)));
           } else if (event.type === "error") {
             setError(event.message);
           } else {

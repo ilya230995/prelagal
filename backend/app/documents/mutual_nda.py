@@ -65,6 +65,23 @@ _FIELD_GUIDE = """\
   address (notice address: email or postal)."""
 
 
+# What must be filled for the NDA to be complete, in the order to ask (the rest have defaults).
+_REQUIRED: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("party1", "company"), "What is the first party's company name?"),
+    (("party1", "name"), "Who will sign for the first party (name and title)?"),
+    (("party2", "company"), "What is the other party's company name?"),
+    (("party2", "name"), "Who will sign for the other party (name and title)?"),
+    (("governingLaw",), "Which US state's law should govern the NDA (e.g. Delaware)?"),
+    (("jurisdiction",), "Where should disputes be heard (e.g. courts located in New Castle, DE)?"),
+)
+
+
+def _get(values: dict[str, Any], path: tuple[str, ...]) -> Any:
+    for key in path:
+        values = values.get(key) if isinstance(values, dict) else None
+    return values
+
+
 class NdaSpec(DocumentSpec):
     def __init__(self, doc: DocumentDef, doc_ids: Any):
         super().__init__(doc)
@@ -73,19 +90,34 @@ class NdaSpec(DocumentSpec):
     def document_prompt(self, values: dict[str, Any]) -> str:
         return f"""\
 Current document: {self.name} (id "{self.id}").
-Ask about one or two things at a time, in a natural order: the parties, the purpose, the MNDA term,
-the confidentiality term, governing law and jurisdiction, then whether they want any modifications.
+Use "question" to ask about one or two things at a time, in a natural order: the parties, the
+purpose, the MNDA term, the confidentiality term, governing law and jurisdiction, then whether they
+want any modifications.
 
 Fields ("updates" object):
 {_FIELD_GUIDE}
 
 Current field values (empty string means not provided yet):
 {json.dumps(values, ensure_ascii=False)}
+{self.status_line(values)}
 
 "updates": ONLY the fields the user stated or clearly agreed to in their latest message; set every
 other field to null (never to an empty string).
-When the parties, governing law and jurisdiction are filled in, tell the user the document is ready
-to review in the preview and download as a PDF, and ask if they want to change anything."""
+The document is complete when both parties' company and signer name, governing law and
+jurisdiction are filled in (counting this turn's updates). Then say in "reply" that the document
+is ready to review in the preview and download as a PDF and that they can still ask for changes,
+and set "question" to ""."""
+
+    def apply_updates(self, values: dict[str, Any], updates: dict[str, Any]) -> dict[str, Any]:
+        merged = {**values, **updates}
+        for party in ("party1", "party2"):  # parties merge field by field, like the client
+            old, new = values.get(party), updates.get(party)
+            if isinstance(old, dict) and isinstance(new, dict):
+                merged[party] = {**old, **new}
+        return merged
+
+    def next_question(self, values: dict[str, Any]) -> str | None:
+        return next((q for path, q in _REQUIRED if not nonblank_str(_get(values, path))), None)
 
     def export_shared(self, values: dict[str, Any]) -> dict[str, str]:
         out = {

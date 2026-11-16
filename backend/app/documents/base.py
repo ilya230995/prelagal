@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, ValidationError, create_model, field_validator
+from pydantic import BaseModel, Field, ValidationError, create_model, field_validator
 
 from .manifest import DocumentDef
 
@@ -19,7 +19,7 @@ class DocumentSpec(ABC):
     """What the chat needs to know about one document type."""
 
     # Structured Outputs model for one turn: ``switch_to`` first (so the server can see a document
-    # switch before any reply streams), then ``reply``, then ``updates``. Set by subclasses.
+    # switch before any reply streams), then ``reply``, ``question``, ``updates``. Set by subclasses.
     turn_model: type[BaseModel]
 
     def __init__(self, doc: DocumentDef):
@@ -34,6 +34,24 @@ class DocumentSpec(ABC):
     def extract_updates(self, turn: BaseModel) -> dict[str, Any]:
         """Validated field changes from a parsed turn (only keys that are set)."""
         return turn.updates.model_dump(exclude_none=True)
+
+    def apply_updates(self, values: dict[str, Any], updates: dict[str, Any]) -> dict[str, Any]:
+        """The values after this turn's ``extract_updates`` are applied (as the client does)."""
+        return {**values, **updates}
+
+    @abstractmethod
+    def next_question(self, values: dict[str, Any]) -> str | None:
+        """A question asking for the next missing required detail, or None when the document is complete."""
+
+    def status_line(self, values: dict[str, Any]) -> str:
+        """Tells the model whether the document is already complete (then "question" is ignored)."""
+        if self.next_question(values) is None:
+            return (
+                'Status: COMPLETE. Set "question" to "" unless the user must decide something new '
+                "(e.g. whether to use a different document you're offering); never ask whether they "
+                "want to change anything."
+            )
+        return 'Status: in progress. End this turn with a follow-up question in "question".'
 
     @abstractmethod
     def export_shared(self, values: dict[str, Any]) -> dict[str, str]:
@@ -50,12 +68,22 @@ def doc_id_type(ids: list[str]) -> Any:
     return Literal[tuple(ids)]
 
 
+QUESTION_DESCRIPTION = (
+    "One short follow-up question about what is still missing. "
+    "Empty string only when the document is complete or switch_to is set."
+)
+
+
 def make_turn_model(name: str, doc_ids: Any, patch_model: type[BaseModel] | None) -> type[BaseModel]:
-    """A turn model with fields in streaming order: switch_to, reply, then (optionally) updates.
+    """A turn model with fields in streaming order: switch_to, reply, question, then (optionally) updates.
 
     Invalid individual updates are dropped (see ``sanitize_patch``) instead of failing the turn.
     """
-    fields: dict[str, Any] = {"switch_to": (doc_ids | None, ...), "reply": (str, ...)}
+    fields: dict[str, Any] = {
+        "switch_to": (doc_ids | None, ...),
+        "reply": (str, ...),
+        "question": (str, Field(..., description=QUESTION_DESCRIPTION)),
+    }
     validators = {}
     if patch_model is not None:
         fields["updates"] = (patch_model, ...)

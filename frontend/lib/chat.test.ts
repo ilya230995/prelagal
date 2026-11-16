@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildChatRequest, buildGreeting, MAX_MESSAGES, parseNdjsonLines, type ChatMsg } from "./chat";
+import {
+  applyReplyEvent,
+  buildChatRequest,
+  buildGreeting,
+  MAX_MESSAGE_CHARS,
+  MAX_MESSAGES,
+  parseNdjsonLines,
+  toWireContent,
+  type ChatMsg,
+} from "./chat";
 
 describe("parseNdjsonLines", () => {
   it("returns complete events and keeps the partial tail", () => {
@@ -21,6 +30,12 @@ describe("parseNdjsonLines", () => {
     expect(events).toEqual([{ type: "document", id: "csa", values: { provider: "Acme" } }]);
   });
 
+  it("parses question events", () => {
+    expect(parseNdjsonLines('{"type":"question","text":"Who is the customer?"}\n{"type":"question"}\n').events).toEqual([
+      { type: "question", text: "Who is the customer?" },
+    ]);
+  });
+
   it("skips blank, malformed and unknown lines", () => {
     const { events } = parseNdjsonLines(
       '\n  \nnot json\n{"type":"mystery"}\n{"type":"delta","text":5}\n{"type":"document","id":3}\n[1]\n{"type":"error","message":"m"}\n',
@@ -34,6 +49,7 @@ describe("buildGreeting", () => {
     const g = buildGreeting(["Cloud Service Agreement", "Pilot Agreement"]);
     expect(g).toMatchObject({ id: "greeting", role: "assistant" });
     expect(g.content).toContain("Cloud Service Agreement, Pilot Agreement");
+    expect(g.question).toMatch(/^Which one do you need\?/);
   });
 });
 
@@ -52,7 +68,7 @@ describe("buildChatRequest", () => {
     expect(req).toEqual({
       document: "pilot-agreement",
       messages: [
-        { role: "assistant", content: greeting.content },
+        { role: "assistant", content: `${greeting.content}\n\n${greeting.question}` },
         { role: "user", content: "A pilot" },
         { role: "user", content: "60 days" },
       ],
@@ -73,5 +89,33 @@ describe("buildChatRequest", () => {
     const req = buildChatRequest(many, null, {}, "2026-11-16");
     expect(req.messages).toHaveLength(MAX_MESSAGES);
     expect(req.messages.at(-1)).toEqual({ role: "user", content: "final" });
+  });
+});
+
+describe("reply events and history", () => {
+  const msg: ChatMsg = { id: "r", role: "assistant", content: "" };
+
+  it("applyReplyEvent appends deltas and sets the question", () => {
+    const withText = applyReplyEvent(applyReplyEvent(msg, { type: "delta", text: "Got " }), { type: "delta", text: "it." });
+    expect(withText.content).toBe("Got it.");
+    expect(applyReplyEvent(withText, { type: "question", text: "Who signs?" })).toEqual({ ...withText, question: "Who signs?" });
+    expect(applyReplyEvent(withText, { type: "done" })).toBe(withText);
+  });
+
+  it("toWireContent joins the reply and question with a blank line", () => {
+    expect(toWireContent({ ...msg, content: "Got it.", question: "Who signs?" })).toBe("Got it.\n\nWho signs?");
+    expect(toWireContent({ ...msg, content: "", question: "Who signs?" })).toBe("Who signs?");
+    expect(toWireContent({ ...msg, content: "Plain" })).toBe("Plain");
+  });
+
+  it("toWireContent keeps the question when trimming a long reply", () => {
+    const wire = toWireContent({ ...msg, content: "x".repeat(5000), question: "Who signs?" });
+    expect(wire).toHaveLength(MAX_MESSAGE_CHARS);
+    expect(wire.endsWith("\n\nWho signs?")).toBe(true);
+  });
+
+  it("a question-only assistant message is still sent", () => {
+    const req = buildChatRequest([{ ...msg, question: "Which one?" }, { id: "u", role: "user", content: "CSA" }], null, {}, "2026-11-16");
+    expect(req.messages).toEqual([{ role: "assistant", content: "Which one?" }, { role: "user", content: "CSA" }]);
   });
 });
