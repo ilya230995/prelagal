@@ -2,13 +2,15 @@
 // No React or network code here.
 
 export type ChatRole = "user" | "assistant";
-export type ChatMsg = { id: string; role: ChatRole; content: string };
+/** `content` is the reply; an assistant message may end with a highlighted follow-up `question`. */
+export type ChatMsg = { id: string; role: ChatRole; content: string; question?: string };
 
 /** One line of the /api/chat NDJSON stream (see backend/app/chat.py). */
 export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "document"; id: string; values: unknown }
   | { type: "fields"; updates: unknown }
+  | { type: "question"; text: string }
   | { type: "done" }
   | { type: "error"; message: string };
 
@@ -28,7 +30,8 @@ export function buildGreeting(documentNames: string[]): ChatMsg {
   return {
     id: "greeting",
     role: "assistant",
-    content: `Hi! I can help you draft a legal agreement. I can prepare: ${documentNames.join(", ")}.\n\nWhich one do you need? Or describe what you're trying to do and I'll suggest the right one.`,
+    content: `Hi! I can help you draft a legal agreement. I can prepare: ${documentNames.join(", ")}.`,
+    question: "Which one do you need? Or describe what you're trying to do and I'll suggest the right one.",
   };
 }
 
@@ -37,6 +40,7 @@ const isEvent = (x: unknown): x is ChatEvent => {
   const e = x as Record<string, unknown>;
   switch (e.type) {
     case "delta":
+    case "question":
       return typeof e.text === "string";
     case "document":
       return typeof e.id === "string";
@@ -68,6 +72,23 @@ export function parseNdjsonLines(buffer: string): { events: ChatEvent[]; rest: s
   return { events, rest };
 }
 
+/** Apply a streamed `delta` or `question` event to the assistant message being written. */
+export function applyReplyEvent(msg: ChatMsg, event: ChatEvent): ChatMsg {
+  if (event.type === "delta") return { ...msg, content: msg.content + event.text };
+  if (event.type === "question") return { ...msg, question: event.text };
+  return msg;
+}
+
+/** A message as the LLM sees it in the history: the reply, then its question after a blank line.
+ *  Over the size limit the reply is trimmed, so the question (what the user answered) survives. */
+export function toWireContent(m: ChatMsg): string {
+  if (!m.question) return m.content.slice(0, MAX_MESSAGE_CHARS);
+  const question = m.question.slice(0, MAX_MESSAGE_CHARS);
+  const room = MAX_MESSAGE_CHARS - question.length - 2;
+  const reply = m.content.trim().slice(0, Math.max(room, 0));
+  return reply ? `${reply}\n\n${question}` : question;
+}
+
 /** The request body for one turn: non-empty messages (most recent MAX_MESSAGES), ending with the user's. */
 export function buildChatRequest(
   messages: ChatMsg[],
@@ -78,9 +99,9 @@ export function buildChatRequest(
   return {
     document,
     messages: messages
+      .map((m) => ({ role: m.role, content: toWireContent(m) }))
       .filter((m) => m.content.trim())
-      .slice(-MAX_MESSAGES)
-      .map(({ role, content }) => ({ role, content: content.slice(0, MAX_MESSAGE_CHARS) })),
+      .slice(-MAX_MESSAGES),
     values: document ? values : {},
     today,
   };

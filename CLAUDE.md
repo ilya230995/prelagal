@@ -84,7 +84,7 @@ Backend available at http://localhost:8000
     - The provider settings `{"order": ["cerebras"], "allow_fallbacks": false, "require_parameters": true}` pin requests to Cerebras and enforce the JSON schema. If Cerebras is down, the user gets a friendly error, not a fallback provider.
     - A turn takes about 1s in a live test. `.claude/skills/cerebras/SKILL.md` has the same settings.
     - Errors surface as `LlmError` with safe messages. A missing `OPENROUTER_API_KEY` is reported, not crashed on.
-  - **Streaming structured output:** the turn schema puts `reply` before `updates` (PL-6 adds `switch_to` in front). `backend/app/streaming_json.py` (`JsonStringFieldStreamer`) decodes the `reply` string from the partial JSON as it arrives:
+  - **Streaming structured output:** the turn schema puts `reply` before `updates`. It is now `{switch_to, reply, question, updates}`; see PL-6 and Follow-up questions. `backend/app/streaming_json.py` (`JsonStringFieldStreamer`) decodes the `reply` string from the partial JSON as it arrives:
     - It handles split escapes and surrogate pairs.
     - Lone surrogates become U+FFFD.
     - If the reply can't be streamed, it is sent whole at the end.
@@ -123,7 +123,7 @@ Backend available at http://localhost:8000
     - `generic.py`: `GenericSpec`, one per generic document, with a flat patch model of `Text` fields built with `create_model`. Its prompt lists the fields with hints, the values so far, what is still empty and which required fields remain. Optional fields the user doesn't want are recorded as "Not applicable", matching the templates' rule that an undefined Variable means "none".
     - `prompts.py`: the shared system prompt. It holds the catalogue with use-when lines, the unsupported-document rule with worked examples, and the switching rules, with the current document's section in the middle.
     - `__init__.py`: `MANIFEST`, `REGISTRY`, `ROUTER_TURN` (used before a document is chosen) and `get_spec`.
-  - **Turn schema and switching:** every turn model is `{switch_to, reply, updates}` (the router turn has no `updates`), and `switch_to` is an enum of document ids or null.
+  - **Turn schema and switching:** every turn model is `{switch_to, reply, question, updates}` (the router turn has no `updates`), and `switch_to` is an enum of document ids or null. The `question` field is described under Follow-up questions.
     - `switch_to` is declared first, so `llm.stream_structured(..., gate_field="switch_to")` yields `FirstField` as soon as it is known. `streaming_json.JsonScalarFieldReader` reads it.
     - On a switch, `chat.py` closes the first stream before any reply text is sent. It emits a `document` event and re-runs the turn once against the new document's prompt and schema. The re-run cannot switch again.
     - If a model writes `reply` before `switch_to`, the switch still happens after parsing, and both replies are kept.
@@ -156,6 +156,25 @@ Backend available at http://localhost:8000
     - Backend, 114 tests: `test_manifest.py`, `test_documents.py`, `test_chat_api.py` (routing, unsupported requests, switching, carry-over, fallback, no chained switch), `test_llm.py` (gate and stream closing), `test_streaming_json.py` and `test_app.py`.
     - Frontend, 96 tests: `lib/documents/generic/generic.test.ts` runs every real template and checks for leftover markup, numbering against the templates' ids and the cover-page fields. Also `lib/documents/nda.test.ts`, `lib/chatState.test.ts`, `lib/chat.test.ts`, `lib/chatClient.test.ts` and `lib/nda.test.ts`.
     - Live checks against the real model covered routing plus filling fields in one turn, the unsupported-request offer, NDA→CSA carry-over, and a clarifying question for an ambiguous request. Each took about 1–2s per turn, and about 5s with a switch.
+
+- **Follow-up questions:** until a document is complete, every assistant turn ends with one follow-up question for the user's next step.
+  - **Schema:** every turn has a required `question` field after `reply`. `reply` acknowledges and explains; `question` asks the next thing.
+  - **Server rule:** `backend/app/documents/followup.py` (`follow_up`) has the final say, using the values after this turn's updates (`DocumentSpec.apply_updates`, which merges NDA parties field by field like the client does).
+    - If the document is incomplete and the model wrote no question, it falls back to `DocumentSpec.next_question`:
+      - generic documents: the first empty manifest field, worded from its hint;
+      - the NDA: both parties' company and signer, then governing law, then jurisdiction;
+      - before a document is chosen: "Which document would you like to draft?".
+    - Once the document is complete, there is no fallback. The model's own question is kept only if it wrote one: it is told to leave it empty unless the user must decide something new, such as accepting an offered document. It must never ask "anything to change?".
+    - A question that the reply already ends with is not repeated. Questions are capped at 500 characters.
+  - **Completeness:** a generic document is complete when every field is filled. Optional fields count once answered, and declining one records "Not applicable". Each document prompt carries a `Status: COMPLETE` / `Status: in progress` line (`DocumentSpec.status_line`).
+  - **Protocol:** a new event `{"type": "question", "text"}` is sent after `fields` and before `done`. It isn't streamed, because whether it is due depends on this turn's updates. There is no `question` event on a switch's first call or after an error.
+  - **Frontend:**
+    - `ChatMsg.question`, `applyReplyEvent` and `toWireContent` are in `lib/chat.ts`. The history is sent to the LLM as `reply` + blank line + `question`; an over-long reply is trimmed so the question survives.
+    - The greeting's "Which one do you need?" is its question.
+    - `ChatPanel` renders the question as a highlighted line at the end of the bubble: navy semibold text on a yellow tint with a yellow left border, and sr-only "Next question:".
+  - **Tests:**
+    - Backend, 134 tests, including `tests/test_followup.py` and question cases in `test_chat_api.py` and `test_documents.py`.
+    - Frontend, 101 tests, including `lib/chat.test.ts` for question events, the wire format and the greeting.
 
 ### Not yet implemented
 - Sign-up / sign-in endpoints and UI (only the `users` table exists).

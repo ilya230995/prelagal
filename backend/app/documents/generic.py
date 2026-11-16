@@ -8,7 +8,7 @@ from pydantic import create_model
 
 from .base import PARTY_KEYS, DocumentSpec, make_turn_model, nonblank_str
 from .fields import Text
-from .manifest import DocumentDef
+from .manifest import DocumentDef, FieldDef
 
 NOT_APPLICABLE = "Not applicable"
 
@@ -24,13 +24,30 @@ class GenericSpec(DocumentSpec):
     def _known(self, values: dict[str, Any]) -> dict[str, str]:
         return {k: v for k in self.keys if (v := nonblank_str(values.get(k)))}
 
+    def _missing(self, values: dict[str, Any]) -> list[FieldDef]:
+        """Fields with no value yet, in the order to ask about them. Every field counts, so optional
+        ones get asked about too: declining one records "Not applicable", which fills it."""
+        filled = self._known(values)
+        return [f for f in self.doc.fields if f.key not in filled]
+
+    def next_question(self, values: dict[str, Any]) -> str | None:
+        missing = self._missing(values)
+        if not missing:
+            return None
+        f = missing[0]
+        hint = f.hint.removeprefix("Optional.").strip()
+        if f.optional:
+            return f"Would you like to include {f.name}? {hint}"
+        return f"What should the {f.name} be? {hint}"
+
     def document_prompt(self, values: dict[str, Any]) -> str:
         filled = self._known(values)
         guide = "\n".join(
             f"- {f.key} ({f.name}){' [optional]' if f.optional else ''}: {f.hint}" for f in self.doc.fields
         )
-        missing = [f.key for f in self.doc.fields if f.key not in filled]
-        required_missing = [f.key for f in self.doc.fields if f.key not in filled and not f.optional]
+        missing_fields = self._missing(values)
+        missing = [f.key for f in missing_fields]
+        required_missing = [f.key for f in missing_fields if not f.optional]
         return f"""\
 Current document: {self.name} (id "{self.id}"). {self.doc.description}
 The parties are {" and ".join(self.doc.parties)}.
@@ -41,17 +58,20 @@ Fields ("updates" object; every value is plain text), in the order to ask about 
 Values collected so far: {json.dumps(filled, ensure_ascii=False)}
 Still empty: {", ".join(missing) or "nothing"}
 Required fields still empty: {", ".join(required_missing) or "none"}
+{self.status_line(values)}
 
-Guide the user through the empty fields in the order listed, asking about 2-3 related fields per turn,
-and keep them oriented on long documents (e.g. "Next, liability terms"). For each optional field,
-ask once whether they want it; if they don't, record the value "{NOT_APPLICABLE}". If the user is
-unsure, explain the field briefly and suggest the common choice from the hint, but never invent
-names, amounts or other facts. Write values the way they should read in the agreement (e.g. dates
-as "January 1, 2027").
+Guide the user through the empty fields in the order listed: use "question" to ask about the next
+2-3 related empty fields, and keep them oriented on long documents (e.g. "Next, liability terms").
+For each optional field, ask once whether they want it; if they don't, record the value
+"{NOT_APPLICABLE}". Never offer "{NOT_APPLICABLE}" for a field that isn't marked [optional].
+If the user is unsure, explain the field briefly and suggest the common choice from the hint, but
+never invent names, amounts or other facts. Write values the way they should read in the agreement
+(e.g. dates as "January 1, 2027").
 "updates": ONLY the fields the user stated or clearly agreed to in their latest message; set every
 other field to null (never to an empty string).
-When no required fields are empty, summarise the key terms briefly, tell the user the document is
-ready to review in the preview and download as a PDF, and ask if they want to change anything."""
+The document is complete when no field is still empty (counting this turn's updates). Then
+summarise the key terms briefly in "reply", say the document is ready to review in the preview and
+download as a PDF and that they can still ask for changes, and set "question" to ""."""
 
     def export_shared(self, values: dict[str, Any]) -> dict[str, str]:
         shared = self._known(values)

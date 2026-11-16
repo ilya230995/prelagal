@@ -32,6 +32,12 @@ function Bubble({ msg, typing }: { msg: ChatMsg; typing: boolean }) {
       >
         <span className="sr-only">{mine ? "You: " : "Assistant: "}</span>
         {typing ? <TypingDots /> : msg.content}
+        {msg.question && (
+          <p className={`rounded-md border-l-4 border-brand-yellow bg-brand-yellow/10 px-3 py-1.5 font-semibold text-brand-navy ${msg.content ? "mt-2" : ""}`}>
+            <span className="sr-only">Next question: </span>
+            {msg.question}
+          </p>
+        )}
       </div>
     </li>
   );
@@ -70,7 +76,7 @@ export function ChatPanel({
       <div ref={logRef} role="log" aria-label="Conversation" className="min-h-0 flex-1 overflow-y-auto p-4">
         <ul className="space-y-3">
           {messages.map((m) => (
-            <Bubble key={m.id} msg={m} typing={streaming && m === last && m.role === "assistant" && !m.content} />
+            <Bubble key={m.id} msg={m} typing={streaming && m === last && m.role === "assistant" && !m.content && !m.question} />
           ))}
         </ul>
       </div>

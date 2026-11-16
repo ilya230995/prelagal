@@ -21,10 +21,10 @@ def test_registry_has_every_manifest_document():
 def test_turn_schemas_put_switch_to_first_and_list_every_document():
     for spec in REGISTRY.values():
         schema = spec.turn_model.model_json_schema()
-        assert list(schema["properties"]) == ["switch_to", "reply", "updates"]
-        assert set(schema["required"]) == {"switch_to", "reply", "updates"}
+        assert list(schema["properties"]) == ["switch_to", "reply", "question", "updates"]
+        assert set(schema["required"]) == {"switch_to", "reply", "question", "updates"}
     router = ROUTER_TURN.model_json_schema()
-    assert list(router["properties"]) == ["switch_to", "reply"]
+    assert list(router["properties"]) == ["switch_to", "reply", "question"]
     assert router["properties"]["switch_to"]["anyOf"][0]["enum"] == ALL_IDS
 
 
@@ -35,7 +35,7 @@ def test_generic_updates_have_one_text_property_per_field():
 
 def test_generic_turn_drops_unknown_blank_and_overlong_updates():
     turn = CSA.turn_model.model_validate(
-        {"switch_to": None, "reply": "ok", "updates": {"provider": " Acme ", "customer": "", "bogus": "x",
+        {"switch_to": None, "reply": "ok", "question": "", "updates": {"provider": " Acme ", "customer": "", "bogus": "x",
                                                      "dpa": "x" * 2001, "governing_law": None}}
     )
     assert CSA.extract_updates(turn) == {"provider": "Acme"}
@@ -43,7 +43,7 @@ def test_generic_turn_drops_unknown_blank_and_overlong_updates():
 
 def test_nda_turn_keeps_typed_validation():
     turn = NDA.turn_model.model_validate(
-        {"switch_to": None, "reply": "ok", "updates": {"termYears": 500, "governingLaw": "Delaware",
+        {"switch_to": None, "reply": "ok", "question": "", "updates": {"termYears": 500, "governingLaw": "Delaware",
                                                      "effectiveDate": "2026-02-30", "party1": {"company": ""}}}
     )
     assert NDA.extract_updates(turn) == {"governingLaw": "Delaware"}
@@ -138,3 +138,22 @@ def test_nda_prompt_and_switched_prompt():
     assert "The user has just chosen this document" in system
     assert "Only the Mutual NDA is available" not in system
     assert messages[1:] == [{"role": "user", "content": "hi"}]
+
+
+def test_prompts_require_a_follow_up_question_until_complete():
+    prompt = build_system_prompt(MANIFEST, CSA.document_prompt({}), "2026-11-16")
+    assert '"reply" (your short,\nplain-text message to the user, no Markdown), then "question", then "updates"' in prompt
+    assert "every turn ends with exactly one follow-up question" in prompt
+    assert "unless the user must\ndecide something new" in prompt  # e.g. an offer once the doc is complete
+    for spec in (CSA, NDA):
+        section = spec.document_prompt({})
+        assert 'set "question" to ""' in section and "ask if they want to change anything" not in section
+
+
+def test_document_prompt_states_whether_complete():
+    assert "Status: in progress" in CSA.document_prompt({})
+    complete = {f.key: "x" for f in CSA.doc.fields}
+    assert "Status: COMPLETE" in CSA.document_prompt(complete)
+    nda_done = {"party1": {"company": "A", "name": "Ann"}, "party2": {"company": "B", "name": "Bob"},
+                "governingLaw": "DE", "jurisdiction": "Wilmington"}
+    assert "Status: COMPLETE" in NDA.document_prompt(nda_done)

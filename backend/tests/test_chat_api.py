@@ -7,8 +7,8 @@ from app import llm, main
 from tests.fakes import FakeCompletion
 
 
-def turn(reply="ok", switch_to=None, updates=None, *, router=False):
-    t = {"switch_to": switch_to, "reply": reply}
+def turn(reply="ok", switch_to=None, updates=None, *, router=False, question=""):
+    t = {"switch_to": switch_to, "reply": reply, "question": question}
     if not router:
         t["updates"] = updates or {}
     return t
@@ -59,10 +59,10 @@ def test_streams_deltas_then_fields_then_done(client, monkeypatch):
     res, events = post(client, monkeypatch, FakeCompletion(NDA_TURN, size=6))
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("application/x-ndjson")
-    assert types(events)[-2:] == ["fields", "done"]
-    assert set(types(events)[:-2]) == {"delta"} and len(events) > 3
+    assert types(events)[-3:] == ["fields", "question", "done"]
+    assert set(types(events)[:-3]) == {"delta"} and len(events) > 4
     assert reply_text(events) == NDA_TURN["reply"]
-    assert events[-2]["updates"] == {"party1": {"company": "Acme Inc"}, "termYears": 3, "termKind": "expires"}
+    assert events[-3]["updates"] == {"party1": {"company": "Acme Inc"}, "termYears": 3, "termKind": "expires"}
 
 
 def test_prompt_schema_and_history_sent_to_llm(client, monkeypatch):
@@ -85,7 +85,7 @@ def test_generic_document_turn(client, monkeypatch):
 
 def test_no_fields_event_when_nothing_changed(client, monkeypatch):
     _, events = post(client, monkeypatch, FakeCompletion(turn("Sure.")))
-    assert types(events) == ["delta", "done"]
+    assert "fields" not in types(events) and types(events)[-1] == "done"
 
 
 # --- choosing and switching documents --------------------------------------------------------
@@ -114,8 +114,8 @@ def test_choosing_a_document_reruns_the_turn_for_it(client, monkeypatch):
     assert events[0] == {"type": "document", "id": "pilot-agreement",  # before any reply text
                          "values": {"effective_date": "November 16, 2026"}}
     assert reply_text(events) == "Great, a Pilot Agreement. Who is the customer?"  # first reply discarded
-    assert events[-2:] == [{"type": "fields", "updates": {"provider": "Acme", "pilot_period": "60 days"}},
-                           {"type": "done"}]
+    assert events[-3] == {"type": "fields", "updates": {"provider": "Acme", "pilot_period": "60 days"}}
+    assert [e["type"] for e in events[-2:]] == ["question", "done"]
     first, second = fake.calls
     assert first["response_format"].__name__ == "RouterTurn"
     assert second["response_format"].__name__ == "Turn_pilot_agreement"
@@ -153,7 +153,7 @@ def test_second_pass_cannot_switch_again(client, monkeypatch):
 
 def test_switch_found_only_after_the_reply_streamed(client, monkeypatch):
     # A non-compliant model writes reply before switch_to: switch after parsing, keep both replies.
-    late = '{"reply": "Okay, switching.", "switch_to": "sla", "updates": {}}'
+    late = '{"reply": "Okay, switching.", "switch_to": "sla", "question": "", "updates": {}}'
     fake = FakeCompletion(late, turn("Now on the SLA."))
     _, events = post(client, monkeypatch, fake)
     assert reply_text(events) == "Okay, switching.\n\nNow on the SLA."
@@ -227,3 +227,65 @@ def test_blank_updates_from_llm_are_not_sent(client, monkeypatch):
 def test_unknown_document_is_404(client, monkeypatch):
     res, _ = post(client, monkeypatch, FakeCompletion(NDA_TURN), document="nope")
     assert res.status_code == 404
+
+
+# --- follow-up questions ---------------------------------------------------------------------
+
+CSA_FIELDS = [
+    "provider", "customer", "subscription_period", "technical_support", "dpa", "order_date",
+    "non_renewal_notice_date", "effective_date", "general_cap_amount", "provider_covered_claim",
+    "customer_covered_claim", "governing_law", "chosen_courts",
+]
+
+
+def questions(events):
+    return [e["text"] for e in events if e["type"] == "question"]
+
+
+def test_model_question_follows_fields_while_incomplete(client, monkeypatch):
+    fake = FakeCompletion(turn("Noted.", updates={"provider": "Acme"}, question="Who is the customer?"))
+    _, events = post(client, monkeypatch, fake, document="csa", values={})
+    assert types(events)[-3:] == ["fields", "question", "done"]
+    assert questions(events) == ["Who is the customer?"]
+
+
+def test_missing_question_is_filled_with_the_next_empty_field(client, monkeypatch):
+    _, events = post(client, monkeypatch, FakeCompletion(turn("Noted.", updates={"provider": "Acme"})),
+                     document="csa", values={})
+    assert questions(events) == ["What should the Customer be? Legal name of the customer company "
+                                 "receiving the product or services."]
+
+
+def test_no_question_once_this_turns_updates_complete_the_document(client, monkeypatch):
+    values = {k: "x" for k in CSA_FIELDS if k != "chosen_courts"}
+    fake = FakeCompletion(turn("All set!", updates={"chosen_courts": "Delaware courts"}))
+    _, events = post(client, monkeypatch, fake, document="csa", values=values)
+    assert questions(events) == []
+    assert types(events)[-2:] == ["fields", "done"]
+
+
+def test_nda_fallback_and_completion(client, monkeypatch):
+    parties = {"party1": {"company": "A", "name": "Ann"}, "party2": {"company": "B", "name": "Bob"}}
+    _, events = post(client, monkeypatch, FakeCompletion(turn("ok")), values=parties)
+    assert questions(events) == ["Which US state's law should govern the NDA (e.g. Delaware)?"]
+    done = turn("Ready.", updates={"governingLaw": "Delaware", "jurisdiction": "courts in Wilmington, DE"},
+)
+    _, events = post(client, monkeypatch, FakeCompletion(done), values=parties)
+    assert questions(events) == []
+
+
+def test_router_question_fallback(client, monkeypatch):
+    _, events = post(client, monkeypatch, FakeCompletion(turn("Hello!", router=True)), document=None, values={})
+    assert questions(events) == ["Which document would you like to draft?"]
+
+
+def test_question_comes_once_after_a_switch(client, monkeypatch):
+    fake = FakeCompletion(turn("a", switch_to="csa", question="ignored"), turn("CSA it is.", question="Who is the provider?"))
+    _, events = post(client, monkeypatch, fake)
+    assert questions(events) == ["Who is the provider?"]
+    assert types(events).index("document") < types(events).index("question")
+
+
+def test_no_question_after_an_llm_error(client, monkeypatch):
+    _, events = post(client, monkeypatch, FakeCompletion('{"switch_to": null, "reply": "Half a rep', size=4))
+    assert "question" not in types(events) and types(events)[-1] == "error"
