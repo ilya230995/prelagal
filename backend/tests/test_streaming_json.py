@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.streaming_json import JsonStringFieldStreamer
+from app.streaming_json import JsonScalarFieldReader, JsonStringFieldStreamer
 
 REPLY = 'Hi "there"\nback\\slash é 😀 done'
 DOC = json.dumps({"reply": REPLY, "updates": {"purpose": "x"}})
@@ -74,3 +74,33 @@ def test_ignores_input_after_value_closes():
     s = JsonStringFieldStreamer("reply")
     assert s.feed('{"reply": "a"') == "a"
     assert s.feed(', "reply": "b"}') == ""
+
+
+@pytest.mark.parametrize(
+    "doc, expected",
+    [
+        ('{"switch_to": null, "reply": "x"}', None),
+        ('{"switch_to": "pilot-agreement", "reply": "x"}', "pilot-agreement"),
+        ('{ "switch_to" :\n "a\\"b", "reply": "x"}', 'a"b'),
+    ],
+)
+@pytest.mark.parametrize("size", [1, 4, 1000])
+def test_scalar_reader_reports_value_once_complete(doc, expected, size):
+    r = JsonScalarFieldReader("switch_to")
+    fired = [r.feed(doc[i : i + size]) for i in range(0, len(doc), size)]
+    assert fired.count(True) == 1
+    assert r.done and r.value == expected
+
+
+def test_scalar_reader_waits_for_the_whole_value():
+    r = JsonScalarFieldReader("switch_to")
+    assert not r.feed('{"switch_to": "pilot-agr')
+    assert not r.done
+    assert r.feed('eement", ')
+    assert r.value == "pilot-agreement"
+
+
+def test_scalar_reader_absent_field():
+    r = JsonScalarFieldReader("switch_to")
+    assert not r.feed('{"reply": "hi", "updates": {}}')
+    assert not r.done

@@ -1,11 +1,11 @@
-import { NdaCreator } from "@/components/NdaCreator";
-import { getMutualNdaTerms } from "@/lib/template";
+import { DocumentCreator } from "@/components/DocumentCreator";
+import { loadDocumentSources } from "@/lib/template";
 
 export default async function Home() {
-  const terms = await getMutualNdaTerms();
+  const sources = await loadDocumentSources();
   return (
     <main className="flex-1 bg-zinc-50">
-      <NdaCreator terms={terms} />
+      <DocumentCreator sources={sources} />
     </main>
   );
 }

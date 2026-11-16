@@ -1,22 +1,70 @@
-"""What the chat needs to know about one document type."""
+"""The interface every document type implements, plus helpers shared by all of them."""
 
 import types
 import typing
-from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any
+from abc import ABC, abstractmethod
+from datetime import date
+from typing import Any, Literal
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, create_model, field_validator
+
+from .manifest import DocumentDef
+
+# Keys in the shared-values map that carry the two signing parties' names between documents whose
+# party fields are named differently (e.g. Mutual NDA "party1.company" -> CSA "provider").
+PARTY_KEYS = ("@party1", "@party2")
 
 
-@dataclass(frozen=True)
-class DocumentSpec:
-    id: str
-    # Structured Outputs model for one assistant turn; must have ``reply: str`` (declared first,
-    # so it streams first) and ``updates`` (a patch of fields, all optional).
+class DocumentSpec(ABC):
+    """What the chat needs to know about one document type."""
+
+    # Structured Outputs model for one turn: ``switch_to`` first (so the server can see a document
+    # switch before any reply streams), then ``reply``, then ``updates``. Set by subclasses.
     turn_model: type[BaseModel]
-    # (current field values, today's ISO date) -> system prompt
-    build_system_prompt: Callable[[dict[str, Any], str], str]
+
+    def __init__(self, doc: DocumentDef):
+        self.doc = doc
+        self.id = doc.id
+        self.name = doc.name
+
+    @abstractmethod
+    def document_prompt(self, values: dict[str, Any]) -> str:
+        """System-prompt section describing this document's fields and the values collected so far."""
+
+    def extract_updates(self, turn: BaseModel) -> dict[str, Any]:
+        """Validated field changes from a parsed turn (only keys that are set)."""
+        return turn.updates.model_dump(exclude_none=True)
+
+    @abstractmethod
+    def export_shared(self, values: dict[str, Any]) -> dict[str, str]:
+        """Values to offer another document on a switch: field keys plus PARTY_KEYS."""
+
+    @abstractmethod
+    def import_shared(self, shared: dict[str, str], today: date) -> dict[str, Any]:
+        """Starting values for this document: defaults (e.g. the effective date is ``today``, the
+        user's local date) overlaid with another document's ``export_shared``."""
+
+
+def doc_id_type(ids: list[str]) -> Any:
+    """``Literal["csa", "dpa", ...]`` built at runtime from the manifest."""
+    return Literal[tuple(ids)]
+
+
+def make_turn_model(name: str, doc_ids: Any, patch_model: type[BaseModel] | None) -> type[BaseModel]:
+    """A turn model with fields in streaming order: switch_to, reply, then (optionally) updates.
+
+    Invalid individual updates are dropped (see ``sanitize_patch``) instead of failing the turn.
+    """
+    fields: dict[str, Any] = {"switch_to": (doc_ids | None, ...), "reply": (str, ...)}
+    validators = {}
+    if patch_model is not None:
+        fields["updates"] = (patch_model, ...)
+
+        def _clean(cls, v: Any) -> dict[str, Any]:
+            return sanitize_patch(patch_model, v)
+
+        validators["_drop_invalid_updates"] = field_validator("updates", mode="before")(_clean)
+    return create_model(name, __validators__=validators, **fields)
 
 
 def _nested_model(annotation: Any) -> type[BaseModel] | None:
@@ -55,3 +103,7 @@ def sanitize_patch(model: type[BaseModel], raw: Any) -> dict[str, Any]:
             continue
         clean[key] = getattr(validated, key)  # normalized (e.g. whitespace stripped)
     return clean
+
+
+def nonblank_str(x: Any) -> str | None:
+    return x.strip() if isinstance(x, str) and x.strip() else None

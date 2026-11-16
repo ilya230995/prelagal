@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildDocument, clampYears, defaultValues, type Block, type NdaValues } from "./nda";
+import type { Block } from "./blocks";
+import { buildDocument, clampYears, defaultValues, type NdaValues } from "./nda";
 
 const TERMS = readFileSync(path.join(__dirname, "..", "..", "templates", "Mutual-NDA.md"), "utf8");
 

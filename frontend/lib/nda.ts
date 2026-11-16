@@ -1,5 +1,6 @@
-// Document model for the Mutual NDA: form values -> structured blocks.
-// Both the HTML preview and the PDF export render the same blocks, so they never drift.
+// Document model for the Mutual NDA: values -> structured blocks (see blocks.ts).
+
+import { BLANK, linesOr, oneLine, toLines, type Block, type Segment } from "./blocks";
 
 export type Party = {
   name: string;
@@ -22,26 +23,14 @@ export type NdaValues = {
   party2: Party;
 };
 
-export type Segment = { text: string; bold?: boolean };
-
-export type Block =
-  | { type: "title"; text: string }
-  | { type: "heading"; text: string }
-  | { type: "paragraph"; segments: Segment[] }
-  | { type: "labeled"; label: string; lines: string[] }
-  | { type: "clause"; number: string; segments: Segment[] }
-  | { type: "signatures"; header: string[]; rows: string[][] }
-  | { type: "footnote"; text: string };
-
 export const MAX_YEARS = 100;
-const BLANK = "__________";
 
 const emptyParty: Party = { name: "", title: "", company: "", address: "" };
 
 export function defaultValues(): NdaValues {
   return {
     purpose: "Evaluating whether to enter into a business relationship with the other party.",
-    effectiveDate: "", // set to today after mount (see NdaCreator) to keep prerendering static
+    effectiveDate: "", // the server sends today's date when the NDA is chosen (NdaSpec.import_shared)
     termKind: "expires",
     termYears: 1,
     confidentialityKind: "years",
@@ -52,13 +41,6 @@ export function defaultValues(): NdaValues {
     party1: { ...emptyParty },
     party2: { ...emptyParty },
   };
-}
-
-/** Today's date as a local yyyy-mm-dd string (client-only). */
-export function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function clampYears(n: number): number {
@@ -72,16 +54,6 @@ function formatDate(iso: string): string {
 }
 
 const years = (n: number) => `${clampYears(n)} year${clampYears(n) === 1 ? "" : "s"}`;
-
-/** Single-line user text: collapse all whitespace (incl. newlines) so it can't alter structure. */
-const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
-
-/** Multi-line user text -> non-empty trimmed lines. */
-const toLines = (s: string) =>
-  s
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
 
 const TRADE_SECRETS = "trade secrets until Confidential Information is no longer considered a trade secret under applicable laws";
 
@@ -176,7 +148,7 @@ export function buildDocument(termsMarkdown: string, v: NdaValues): Block[] {
     {
       type: "labeled",
       label: "MNDA Modifications",
-      lines: toLines(v.modifications).length ? toLines(v.modifications) : ["None."],
+      lines: linesOr(v.modifications, "None."),
     },
     {
       type: "paragraph",

@@ -1,4 +1,4 @@
-import type { Block, Segment } from "@/lib/nda";
+import type { Block, Segment } from "@/lib/blocks";
 
 function Rich({ segments }: { segments: Segment[] }) {
   return (
@@ -13,7 +13,7 @@ function Rich({ segments }: { segments: Segment[] }) {
 }
 
 // The page owns the <h1>, so the document title starts at <h2>.
-export function NdaPreview({ blocks }: { blocks: Block[] }) {
+export function DocumentPreview({ blocks }: { blocks: Block[] }) {
   return (
     <article className="space-y-3 text-[13px] leading-relaxed text-zinc-900">
       {blocks.map((b, i) => {
@@ -33,8 +33,8 @@ export function NdaPreview({ blocks }: { blocks: Block[] }) {
             );
           case "clause":
             return (
-              <p key={i} className="flex gap-2">
-                <span className="w-6 shrink-0">{b.number}</span>
+              <p key={i} className="flex gap-2" style={b.depth ? { marginLeft: `${b.depth * 1.5}rem` } : undefined}>
+                <span className="w-9 shrink-0">{b.number}</span>
                 <span><Rich segments={b.segments} /></span>
               </p>
             );
