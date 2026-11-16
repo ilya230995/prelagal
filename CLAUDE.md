@@ -8,7 +8,7 @@ The available documents are covered in the catalog.json file in the project root
 
 @catalog.json
 
-The target is all 11 document types via AI chat, with user authentication and document persistence. See "Implemented so far" below for what exists today: AI chat for the Mutual NDA only, with no auth or persistence yet.
+The target is all 11 document types via AI chat, with user authentication and document persistence. See "Implemented so far" below for what exists today: AI chat for all 11 document types, with no auth or persistence yet.
 
 ## Development process
 
@@ -65,7 +65,7 @@ Backend available at http://localhost:8000
   - `scripts/start.sh` / `stop.sh` hold the logic; `start-mac.sh`, `start-linux.sh`, `stop-mac.sh`, `stop-linux.sh` wrap them; `start-windows.ps1` / `stop-windows.ps1` are separate (the Windows scripts are untested).
   - Backend tests: `cd backend && uv run pytest`.
   - App runs at http://localhost:8000.
-- **PL-5 – AI chat (Mutual NDA only):** the NDA form is replaced by a freeform AI chat. The AI asks about the document and its fields, and fills the NDA as the user answers. The live preview and the PDF download are unchanged.
+- **PL-5 – AI chat (Mutual NDA only):** the NDA form is replaced by a freeform AI chat. The AI asks about the document and its fields, and fills the NDA as the user answers. The live preview and the PDF download are unchanged. PL-6 generalized the documents registry, turn schema and frontend modules described here; see the PL-6 entry for the current shape.
   - **User experience:**
     - The left column is the chat: a static greeting, then user and assistant bubbles. Replies stream in. Enter sends and Shift+Enter adds a new line.
     - A Download PDF button sits under the chat. The right column is the live preview.
@@ -84,50 +84,80 @@ Backend available at http://localhost:8000
     - The provider settings `{"order": ["cerebras"], "allow_fallbacks": false, "require_parameters": true}` pin requests to Cerebras and enforce the JSON schema. If Cerebras is down, the user gets a friendly error, not a fallback provider.
     - A turn takes about 1s in a live test. `.claude/skills/cerebras/SKILL.md` has the same settings.
     - Errors surface as `LlmError` with safe messages. A missing `OPENROUTER_API_KEY` is reported, not crashed on.
-  - **Streaming structured output:** the turn schema is `{reply, updates}`, with `reply` declared first. `backend/app/streaming_json.py` (`JsonStringFieldStreamer`) decodes the `reply` string from the partial JSON as it arrives:
+  - **Streaming structured output:** the turn schema puts `reply` before `updates` (PL-6 adds `switch_to` in front). `backend/app/streaming_json.py` (`JsonStringFieldStreamer`) decodes the `reply` string from the partial JSON as it arrives:
     - It handles split escapes and surrogate pairs.
     - Lone surrogates become U+FFFD.
     - If the reply can't be streamed, it is sent whole at the end.
     - The full JSON is validated once the stream ends (Markdown code fences are stripped first).
-  - **Documents registry:** `backend/app/documents/` (`REGISTRY`, `get_spec`) holds one `DocumentSpec` per document: id, turn model and system-prompt builder.
-    - `mutual_nda.py` has `NdaPatch`, `NdaPartyPatch`, `NdaTurn` and the prompt (field guide, current values, today's date, ask 1–2 things at a time, never invent facts).
-    - The field names match `NdaValues` in `frontend/lib/nda.ts`.
-    - To add a document type, add a module there and register it.
+  - **NDA fields:** `backend/app/documents/mutual_nda.py` has `NdaPatch` and `NdaPartyPatch`. The field names match `NdaValues` in `frontend/lib/nda.ts`.
   - **Validation lives only in the backend.** `sanitize_patch` (`documents/base.py`) validates each key on its own and drops anything invalid, unknown or blank:
     - years outside 1–100
     - enum values that aren't allowed
     - dates that aren't real calendar dates
     - text over 2,000 characters
 
-    One bad value therefore doesn't lose the turn, and a model that echoes `""` can't wipe a filled field. The frontend merges the patch as-is with `applyPatch` (parties are merged field by field).
+    One bad value therefore doesn't lose the turn, and a model that echoes `""` can't wipe a filled field. The frontend merges the patch as-is (for the NDA, `applyPatch` in `frontend/lib/documents/nda.ts`, merging parties field by field).
   - **Frontend:**
-    - `frontend/lib/chat.ts`: pure logic. It holds the protocol types, `parseNdjsonLines`, `buildChatRequest`, `applyPatch`, `GREETING` and `DOCUMENT_ID`.
+    - `frontend/lib/chat.ts`: pure logic: the protocol types, `parseNdjsonLines` and `buildChatRequest`.
     - `frontend/lib/chatClient.ts`: `streamChat`, which reads the fetch response stream. It always ends with `done` or `error`, including "connection lost". `NEXT_PUBLIC_API_BASE` lets `next dev` reach the backend; the default is same-origin.
-    - `frontend/hooks/useNdaChat.ts`: messages, values, `isStreaming`, error and `send`. It aborts on unmount and defaults the effective date to today.
     - `frontend/components/ChatPanel.tsx`: the chat UI, with a `role="log"` conversation and a typing indicator.
-    - `frontend/components/NdaCreator.tsx`: layout only.
+    - The hook and page components were renamed and generalized in PL-6.
   - **Brand colors:** Tailwind tokens in `frontend/app/globals.css` (`brand-yellow`, `brand-blue`, `brand-purple`, `brand-navy`, `brand-gray`). Send and Download PDF are purple, headings navy, the focus ring blue, and the accent bar and typing dots yellow.
   - **Dependencies:** `litellm` and `pydantic` are added to `backend/pyproject.toml` and `uv.lock`. The Docker image builds with them.
-  - **Tests:**
-    - Backend, 54 tests, `cd backend && uv run pytest`:
-      - `test_streaming_json.py`
-      - `test_llm.py`
-      - `test_mutual_nda_doc.py`
-      - `test_chat_api.py`
-
-      LLM calls are mocked by patching `app.llm.completion` with `tests/fakes.py:FakeCompletion`, so no network is used.
-    - Frontend, 34 tests, `cd frontend && npm test`:
-      - `lib/chat.test.ts`
-      - `lib/chatClient.test.ts`
-      - `lib/nda.test.ts`
+  - **Tests:** LLM calls are mocked by patching `app.llm.completion` with `tests/fakes.py:FakeCompletion`, so no network is used. Current test files and counts are in the PL-6 entry.
   - **Running locally without Docker:**
     1. `cd frontend && npm run build`
     2. `cd backend && uv run --env-file ../.env uvicorn app.main:app --port 8000`
 
     The Docker scripts pass `.env` via `--env-file`.
 
+- **PL-6 – All document types:** the chat drafts all 11 documents: the Mutual NDA (both NDA catalog entries are one document) and the 10 other templates in `catalog.json`. The AI chooses the document from the conversation and can switch mid-chat. For a request we can't generate, it says so and suggests the closest supported document. It guides the user field by field.
+  - **Manifest, the single source of truth:** `shared/documents.json` lists every document (`id`, `kind` `nda`|`generic`, `name`, `description`, `useWhen`, `template`) and, for generic documents, the two `parties` and the `fields` (`key`, `name`, `hint`, `optional`).
+    - Field names are extracted from each template's placeholder spans (`<span class="(coverpage|orderform|keyterms|sow|businessterms)_link">`). Possessives are stripped, and a plural is folded into its singular when both appear. The code is `backend/app/documents/placeholders.py`.
+    - Hints, field order, `useWhen`, parties and `optional` flags are hand-written. A hint starting with "Optional" must match `optional: true`.
+    - After editing a template, run `cd backend && uv run python -m app.documents.placeholders --sync`. It adds stub fields (empty hints) and removes stale ones, and keeps hand-written data. `tests/test_manifest.py` fails if the manifest and the templates disagree or a hint is missing.
+    - The backend loads it via `app/documents/manifest.py` (`SHARED_DIR`, which the Dockerfile sets to `/app/shared`). The frontend reads it at build time in `frontend/lib/template.ts`. The Dockerfile copies `shared/` into both stages.
+  - **Backend documents (`backend/app/documents/`):**
+    - `base.py`: the `DocumentSpec` ABC (`turn_model`, `document_prompt`, `extract_updates`, `export_shared`, `import_shared`), `make_turn_model`, `sanitize_patch`.
+    - `mutual_nda.py`: `NdaSpec`, the PL-5 typed NDA fields.
+    - `generic.py`: `GenericSpec`, one per generic document, with a flat patch model of `Text` fields built with `create_model`. Its prompt lists the fields with hints, the values so far, what is still empty and which required fields remain. Optional fields the user doesn't want are recorded as "Not applicable", matching the templates' rule that an undefined Variable means "none".
+    - `prompts.py`: the shared system prompt. It holds the catalogue with use-when lines, the unsupported-document rule with worked examples, and the switching rules, with the current document's section in the middle.
+    - `__init__.py`: `MANIFEST`, `REGISTRY`, `ROUTER_TURN` (used before a document is chosen) and `get_spec`.
+  - **Turn schema and switching:** every turn model is `{switch_to, reply, updates}` (the router turn has no `updates`), and `switch_to` is an enum of document ids or null.
+    - `switch_to` is declared first, so `llm.stream_structured(..., gate_field="switch_to")` yields `FirstField` as soon as it is known. `streaming_json.JsonScalarFieldReader` reads it.
+    - On a switch, `chat.py` closes the first stream before any reply text is sent. It emits a `document` event and re-runs the turn once against the new document's prompt and schema. The re-run cannot switch again.
+    - If a model writes `reply` before `switch_to`, the switch still happens after parsing, and both replies are kept.
+  - **Carry-over:** `export_shared` and `import_shared` move values between documents.
+    - Same-named generic fields carry over.
+    - The two parties map by position through `@party1`/`@party2`, never by name, because `company` is a different party in the BAA and the Partnership Agreement.
+    - The NDA maps `party*.company`, `governingLaw` and `jurisdiction` to `chosen_courts`.
+    - The server also sets the effective date from the request's `today`: "November 16, 2026" for generic documents, ISO for the NDA.
+  - **Protocol changes:**
+    - `ChatRequest.document` is `str | null`: null means not chosen yet, and an unknown id returns 404.
+    - New event `{"type": "document", "id", "values"}`, sent before the new document's reply. It replaces the client's document and values.
+  - **Frontend:**
+    - `lib/blocks.ts`: the shared `Block` and `Segment` types and text helpers. Clauses have a `depth`.
+    - `lib/documents/`:
+      - `types.ts`: `DocumentDef` and the `DocumentModule` interface (`initialValues`, `applyUpdates`, `buildBlocks`, `pdfFilename`).
+      - `registry.ts`: `buildRegistry`.
+      - `nda.ts`: the NDA adapter over `lib/nda.ts`, plus `applyPatch`.
+      - `generic/`:
+        - `template.ts`: parses the indented list.
+        - `inline.ts`: unwraps spans and links and handles bold.
+        - `blocks.ts`: numbers as `N.` headings, `N.M` clauses and `(a)`/`(i)` sub-items, matching the templates' cross-references.
+        - `coverPage.ts`: an auto-generated Cover Page with one labeled key term per field and a two-party signature block. The standard terms keep their defined terms ("Customer"), and values appear only on the cover page.
+        - `module.ts`: ties these together.
+    - `lib/chatState.ts`: `applyEvent`, a pure reducer for the `document` and `fields` events.
+    - `hooks/useDocumentChat.ts`: the renamed hook, with no document until the AI picks one.
+    - `components/DocumentCreator.tsx`: the header shows the current document. Before a document is chosen, the preview shows an empty state listing what can be drafted, and the PDF button is disabled with a hint.
+    - `components/DocumentPreview.tsx`: renamed from `NdaPreview`. The preview and the PDF (`lib/pdf.ts`) indent nested clauses by `depth`.
+    - `app/page.tsx` passes the manifest and all templates (read at build time) to the client. The static page is about 320 KB because the templates are embedded.
+  - **Tests:**
+    - Backend, 114 tests: `test_manifest.py`, `test_documents.py`, `test_chat_api.py` (routing, unsupported requests, switching, carry-over, fallback, no chained switch), `test_llm.py` (gate and stream closing), `test_streaming_json.py` and `test_app.py`.
+    - Frontend, 96 tests: `lib/documents/generic/generic.test.ts` runs every real template and checks for leftover markup, numbering against the templates' ids and the cover-page fields. Also `lib/documents/nda.test.ts`, `lib/chatState.test.ts`, `lib/chat.test.ts`, `lib/chatClient.test.ts` and `lib/nda.test.ts`.
+    - Live checks against the real model covered routing plus filling fields in one turn, the unsupported-request offer, NDA→CSA carry-over, and a clarifying question for an ambiguous request. Each took about 1–2s per turn, and about 5s with a switch.
+
 ### Not yet implemented
 - Sign-up / sign-in endpoints and UI (only the `users` table exists).
-- The other 10 document types. Each needs a `backend/app/documents/` module, plus frontend support: generalizing `buildDocument`, `template.ts` and the hard-coded `DOCUMENT_ID` and `GREETING`, and choosing the document type in chat.
 - Document persistence. Chat and field state are in memory and lost on refresh.
 - The `/api/chat` endpoint has no auth or rate limiting yet.

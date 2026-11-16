@@ -46,6 +46,36 @@ def _decode(raw: str) -> str | None:
     return _SURROGATE.sub("�", text)
 
 
+_MISSING = object()
+
+
+class JsonScalarFieldReader:
+    """Read one string-or-null field (e.g. ``"switch_to": null``) as soon as its value is complete."""
+
+    def __init__(self, field: str):
+        self._pattern = re.compile(rf'"{re.escape(field)}"\s*:\s*(null|"(?:[^"\\]|\\.)*")')
+        self._buf = ""
+        self.value: object = _MISSING
+
+    @property
+    def done(self) -> bool:
+        return self.value is not _MISSING
+
+    def feed(self, chunk: str) -> bool:
+        """Returns True once, when the value becomes available (see ``value``)."""
+        if self.done:
+            return False
+        self._buf += chunk
+        m = self._pattern.search(self._buf)
+        if not m:
+            return False
+        try:
+            self.value = json.loads(m.group(1))
+        except ValueError:
+            self.value = None
+        return True
+
+
 class JsonStringFieldStreamer:
     """Feed raw JSON chunks; get back newly decoded text of the target field's string value."""
 

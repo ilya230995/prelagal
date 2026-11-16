@@ -1,0 +1,920 @@
+{
+  "documents": [
+    {
+      "id": "mutual-nda",
+      "kind": "nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "description": "Common Paper Mutual NDA (cover page and standard terms) for two parties sharing confidential information.",
+      "useWhen": "Two parties will exchange confidential information in either direction, e.g. before exploring a deal or partnership.",
+      "template": "templates/Mutual-NDA.md"
+    },
+    {
+      "id": "csa",
+      "kind": "generic",
+      "name": "Cloud Service Agreement",
+      "description": "Common Paper standard Cloud Service Agreement for SaaS and cloud subscriptions.",
+      "useWhen": "A company sells access to a SaaS or cloud product on a subscription.",
+      "template": "templates/CSA.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "subscription_period",
+          "name": "Subscription Period",
+          "hint": "Length of each subscription term, e.g. '12 months'.",
+          "optional": false
+        },
+        {
+          "key": "technical_support",
+          "name": "Technical Support",
+          "hint": "Optional. Support the provider includes, e.g. 'email support on business days, 9am-5pm PT'.",
+          "optional": true
+        },
+        {
+          "key": "dpa",
+          "name": "DPA",
+          "hint": "Optional. Whether a Data Processing Agreement applies, e.g. 'Common Paper DPA attached' or 'Not applicable'.",
+          "optional": true
+        },
+        {
+          "key": "order_date",
+          "name": "Order Date",
+          "hint": "Date the order is placed or signed.",
+          "optional": false
+        },
+        {
+          "key": "non_renewal_notice_date",
+          "name": "Non-Renewal Notice Date",
+          "hint": "How far before the end of a Subscription Period a party must give notice not to renew, e.g. '30 days before renewal'.",
+          "optional": false
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "general_cap_amount",
+          "name": "General Cap Amount",
+          "hint": "Overall liability cap, e.g. 'fees paid or payable in the 12 months before the claim' or '$100,000'.",
+          "optional": false
+        },
+        {
+          "key": "provider_covered_claim",
+          "name": "Provider Covered Claim",
+          "hint": "Optional. Third-party claims the provider defends and indemnifies against, e.g. 'IP infringement by the product'.",
+          "optional": true
+        },
+        {
+          "key": "customer_covered_claim",
+          "name": "Customer Covered Claim",
+          "hint": "Optional. Third-party claims the customer defends and indemnifies against, e.g. 'claims about customer content'.",
+          "optional": true
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "design-partner-agreement",
+      "kind": "generic",
+      "name": "Design Partner Agreement",
+      "description": "Common Paper standard agreement for early-access design partners trying a product and giving feedback.",
+      "useWhen": "An early customer gets early access to a product in exchange for feedback.",
+      "template": "templates/Design-Partner-Agreement.md",
+      "parties": [
+        "provider",
+        "partner"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "partner",
+          "name": "Partner",
+          "hint": "Legal name of the partner company.",
+          "optional": false
+        },
+        {
+          "key": "term",
+          "name": "Term",
+          "hint": "How long the design partner program lasts, e.g. '6 months'.",
+          "optional": false
+        },
+        {
+          "key": "program",
+          "name": "Program",
+          "hint": "What the design partner program involves: product access, feedback expected, meetings, etc.",
+          "optional": false
+        },
+        {
+          "key": "fees",
+          "name": "Fees",
+          "hint": "Optional. Fees, if any, e.g. 'None' or '$500/month'.",
+          "optional": true
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "notice_address",
+          "name": "Notice Address",
+          "hint": "Where each party receives legal notices: an email or postal address for each party.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "ai-addendum",
+      "kind": "generic",
+      "name": "AI Addendum",
+      "description": "Common Paper standard addendum covering use of AI services, input and output terms.",
+      "useWhen": "Adding AI-specific terms (training on customer data, AI inputs/outputs) to an existing service agreement.",
+      "template": "templates/AI-Addendum.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "training_data",
+          "name": "Training Data",
+          "hint": "Optional. Which customer data, if any, the provider may use to train AI models. Default: none.",
+          "optional": true
+        },
+        {
+          "key": "training_purposes",
+          "name": "Training Purposes",
+          "hint": "Optional. What any permitted training may be used for, e.g. 'improving the provider's own models only'.",
+          "optional": true
+        },
+        {
+          "key": "training_restrictions",
+          "name": "Training Restrictions",
+          "hint": "Optional. Limits on training, e.g. 'only de-identified data; no training for other customers'.",
+          "optional": true
+        },
+        {
+          "key": "improvement_restrictions",
+          "name": "Improvement Restrictions",
+          "hint": "Optional. Limits on using customer data to improve the AI services generally.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "pilot-agreement",
+      "kind": "generic",
+      "name": "Pilot Agreement",
+      "description": "Common Paper standard agreement for a time-limited pilot or evaluation of a product.",
+      "useWhen": "A time-limited trial, proof of concept or evaluation of a product before buying.",
+      "template": "templates/Pilot-Agreement.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "pilot_period",
+          "name": "Pilot Period",
+          "hint": "How long the pilot runs, e.g. '60 days from the Effective Date'.",
+          "optional": false
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "general_cap_amount",
+          "name": "General Cap Amount",
+          "hint": "Overall liability cap, e.g. 'fees paid or payable in the 12 months before the claim' or '$100,000'.",
+          "optional": false
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "notice_address",
+          "name": "Notice Address",
+          "hint": "Where each party receives legal notices: an email or postal address for each party.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "psa",
+      "kind": "generic",
+      "name": "Professional Services Agreement",
+      "description": "Common Paper standard agreement for professional services performed under statements of work.",
+      "useWhen": "Consulting, implementation or other professional services delivered under statements of work.",
+      "template": "templates/PSA.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer_policies",
+          "name": "Customer Policies",
+          "hint": "Optional. Customer policies the provider must follow on site or on customer systems.",
+          "optional": true
+        },
+        {
+          "key": "deliverable",
+          "name": "Deliverable",
+          "hint": "What the provider will deliver under the Statement of Work.",
+          "optional": false
+        },
+        {
+          "key": "rejection_period",
+          "name": "Rejection Period",
+          "hint": "Optional. Time the customer has to reject a deliverable, e.g. '10 business days'.",
+          "optional": true
+        },
+        {
+          "key": "resubmission_period",
+          "name": "Resubmission Period",
+          "hint": "Optional. Time the provider has to fix and resubmit a rejected deliverable, e.g. '10 business days'.",
+          "optional": true
+        },
+        {
+          "key": "customer_obligations",
+          "name": "Customer Obligations",
+          "hint": "Optional. What the customer must provide, e.g. 'timely access to staff and systems'.",
+          "optional": true
+        },
+        {
+          "key": "time_of_assignment",
+          "name": "Time of Assignment",
+          "hint": "Optional. When ownership of deliverables transfers, e.g. 'upon payment in full'.",
+          "optional": true
+        },
+        {
+          "key": "dpa",
+          "name": "DPA",
+          "hint": "Optional. Whether a Data Processing Agreement applies, e.g. 'Common Paper DPA attached' or 'Not applicable'.",
+          "optional": true
+        },
+        {
+          "key": "security_policy",
+          "name": "Security Policy",
+          "hint": "Optional. Security standards the provider follows, or a link to the policy.",
+          "optional": true
+        },
+        {
+          "key": "fees",
+          "name": "Fees",
+          "hint": "Fees payable, e.g. '$150/hour, invoiced monthly' or 'None'.",
+          "optional": false
+        },
+        {
+          "key": "payment_period",
+          "name": "Payment Period",
+          "hint": "How long the customer has to pay invoices, e.g. '30 days from invoice'.",
+          "optional": false
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "sow_term",
+          "name": "SOW Term",
+          "hint": "How long the Statement of Work lasts, e.g. '3 months' or 'until the deliverables are accepted'.",
+          "optional": false
+        },
+        {
+          "key": "additional_warranties",
+          "name": "Additional Warranties",
+          "hint": "Optional. Extra promises beyond the standard warranties, e.g. 'services will meet the specifications in the SOW'.",
+          "optional": true
+        },
+        {
+          "key": "increased_claims",
+          "name": "Increased Claims",
+          "hint": "Optional. Types of claims subject to a higher liability cap, e.g. 'breach of data protection obligations'.",
+          "optional": true
+        },
+        {
+          "key": "increased_cap_amount",
+          "name": "Increased Cap Amount",
+          "hint": "Optional. The higher cap for Increased Claims, e.g. '3x the fees paid in the prior 12 months'.",
+          "optional": true
+        },
+        {
+          "key": "general_cap_amount",
+          "name": "General Cap Amount",
+          "hint": "Overall liability cap, e.g. 'fees paid or payable in the 12 months before the claim' or '$100,000'.",
+          "optional": false
+        },
+        {
+          "key": "unlimited_claims",
+          "name": "Unlimited Claims",
+          "hint": "Optional. Types of claims with no liability cap, e.g. 'fraud or wilful misconduct'.",
+          "optional": true
+        },
+        {
+          "key": "provider_covered_claim",
+          "name": "Provider Covered Claim",
+          "hint": "Optional. Third-party claims the provider defends and indemnifies against, e.g. 'IP infringement by the product'.",
+          "optional": true
+        },
+        {
+          "key": "customer_covered_claim",
+          "name": "Customer Covered Claim",
+          "hint": "Optional. Third-party claims the customer defends and indemnifies against, e.g. 'claims about customer content'.",
+          "optional": true
+        },
+        {
+          "key": "insurance_minimums",
+          "name": "Insurance Minimums",
+          "hint": "Optional. Insurance the provider must carry, e.g. '$1M general liability'.",
+          "optional": true
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "partnership-agreement",
+      "kind": "generic",
+      "name": "Partnership Agreement",
+      "description": "Common Paper standard agreement governing a business partnership between two parties.",
+      "useWhen": "Two companies cooperating: referrals, resale, co-marketing or integration partnerships.",
+      "template": "templates/Partnership-Agreement.md",
+      "parties": [
+        "company",
+        "partner"
+      ],
+      "fields": [
+        {
+          "key": "company",
+          "name": "Company",
+          "hint": "Legal name of the company entering into the partnership.",
+          "optional": false
+        },
+        {
+          "key": "partner",
+          "name": "Partner",
+          "hint": "Legal name of the partner company.",
+          "optional": false
+        },
+        {
+          "key": "obligations",
+          "name": "Obligations",
+          "hint": "What each party will do under the partnership, e.g. referrals, co-marketing, integrations.",
+          "optional": false
+        },
+        {
+          "key": "payment_process",
+          "name": "Payment Process",
+          "hint": "How payments are made, e.g. 'invoiced monthly, paid by bank transfer'.",
+          "optional": false
+        },
+        {
+          "key": "payment_schedule",
+          "name": "Payment Schedule",
+          "hint": "Optional. When payments are due, e.g. 'within 30 days of each quarter end'.",
+          "optional": true
+        },
+        {
+          "key": "territory",
+          "name": "Territory",
+          "hint": "Geographic area the partnership covers, e.g. 'United States and Canada'.",
+          "optional": false
+        },
+        {
+          "key": "brand_guidelines",
+          "name": "Brand Guidelines",
+          "hint": "Optional. Brand rules for using each other's trademarks, or a link to them.",
+          "optional": true
+        },
+        {
+          "key": "dpa",
+          "name": "DPA",
+          "hint": "Optional. Whether a Data Processing Agreement applies, e.g. 'Common Paper DPA attached' or 'Not applicable'.",
+          "optional": true
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "end_date",
+          "name": "End Date",
+          "hint": "Date the partnership ends, e.g. 'December 31, 2027'.",
+          "optional": false
+        },
+        {
+          "key": "additional_warranties",
+          "name": "Additional Warranties",
+          "hint": "Optional. Extra promises beyond the standard warranties, e.g. 'services will meet the specifications in the SOW'.",
+          "optional": true
+        },
+        {
+          "key": "general_cap_amount",
+          "name": "General Cap Amount",
+          "hint": "Overall liability cap, e.g. 'fees paid or payable in the 12 months before the claim' or '$100,000'.",
+          "optional": false
+        },
+        {
+          "key": "increased_claims",
+          "name": "Increased Claims",
+          "hint": "Optional. Types of claims subject to a higher liability cap, e.g. 'breach of data protection obligations'.",
+          "optional": true
+        },
+        {
+          "key": "increased_cap_amount",
+          "name": "Increased Cap Amount",
+          "hint": "Optional. The higher cap for Increased Claims, e.g. '3x the fees paid in the prior 12 months'.",
+          "optional": true
+        },
+        {
+          "key": "unlimited_claims",
+          "name": "Unlimited Claims",
+          "hint": "Optional. Types of claims with no liability cap, e.g. 'fraud or wilful misconduct'.",
+          "optional": true
+        },
+        {
+          "key": "company_covered_claim",
+          "name": "Company Covered Claim",
+          "hint": "Optional. Third-party claims the company defends and indemnifies against.",
+          "optional": true
+        },
+        {
+          "key": "partner_covered_claim",
+          "name": "Partner Covered Claim",
+          "hint": "Optional. Third-party claims the partner defends and indemnifies against.",
+          "optional": true
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "baa",
+      "kind": "generic",
+      "name": "Business Associate Agreement",
+      "description": "Common Paper standard HIPAA Business Associate Agreement for handling protected health information.",
+      "useWhen": "A vendor will handle protected health information (PHI) for a HIPAA covered entity.",
+      "template": "templates/BAA.md",
+      "parties": [
+        "provider",
+        "company"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the business associate handling protected health information.",
+          "optional": false
+        },
+        {
+          "key": "company",
+          "name": "Company",
+          "hint": "Legal name of the covered entity (e.g. the healthcare company) sharing PHI.",
+          "optional": false
+        },
+        {
+          "key": "limitations",
+          "name": "Limitations",
+          "hint": "Optional. Restrictions on the business associate, e.g. 'no offshore processing of PHI' or 'no de-identification'.",
+          "optional": true
+        },
+        {
+          "key": "breach_notification_period",
+          "name": "Breach Notification Period",
+          "hint": "How quickly the business associate must report a breach of PHI, e.g. '5 business days'.",
+          "optional": false
+        },
+        {
+          "key": "baa_effective_date",
+          "name": "BAA Effective Date",
+          "hint": "Date this BAA takes effect, e.g. 'January 1, 2027'.",
+          "optional": false
+        },
+        {
+          "key": "agreement",
+          "name": "Agreement",
+          "hint": "Name of the underlying services agreement this BAA supplements, e.g. 'Cloud Service Agreement dated ...'.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "sla",
+      "kind": "generic",
+      "name": "Service Level Agreement",
+      "description": "Common Paper Service Level Agreement defining uptime targets and support response commitments.",
+      "useWhen": "Uptime and support response commitments, with service credits, for a cloud service.",
+      "template": "templates/SLA.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "target_uptime",
+          "name": "Target Uptime",
+          "hint": "Monthly availability target for the Cloud Service, e.g. '99.9%'.",
+          "optional": false
+        },
+        {
+          "key": "subscription_period",
+          "name": "Subscription Period",
+          "hint": "Length of each subscription term, e.g. '12 months'.",
+          "optional": false
+        },
+        {
+          "key": "target_response_time",
+          "name": "Target Response Time",
+          "hint": "Target time to respond to support requests, e.g. '4 business hours'.",
+          "optional": false
+        },
+        {
+          "key": "support_channel",
+          "name": "Support Channel",
+          "hint": "Where support requests are sent, e.g. 'support@provider.com'.",
+          "optional": false
+        },
+        {
+          "key": "uptime_credit",
+          "name": "Uptime Credit",
+          "hint": "Service credit when uptime falls below target, e.g. '10% of monthly fees per 1% below target'.",
+          "optional": false
+        },
+        {
+          "key": "response_time_credit",
+          "name": "Response Time Credit",
+          "hint": "Service credit when the response target is missed, e.g. '5% of monthly fees per missed response'.",
+          "optional": false
+        },
+        {
+          "key": "scheduled_downtime",
+          "name": "Scheduled Downtime",
+          "hint": "Optional. Planned maintenance windows excluded from uptime, e.g. 'Sundays 2-4am UTC with 48h notice'.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "software-license-agreement",
+      "kind": "generic",
+      "name": "Software License Agreement",
+      "description": "Common Paper standard agreement licensing software to a customer.",
+      "useWhen": "Licensing installable or on-premise software (not hosted SaaS) to a customer.",
+      "template": "templates/Software-License-Agreement.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "subscription_period",
+          "name": "Subscription Period",
+          "hint": "Length of each subscription term, e.g. '12 months'.",
+          "optional": false
+        },
+        {
+          "key": "permitted_uses",
+          "name": "Permitted Uses",
+          "hint": "What the customer may use the software for, e.g. 'internal business purposes'.",
+          "optional": false
+        },
+        {
+          "key": "effective_date",
+          "name": "Effective Date",
+          "hint": "Date the agreement takes effect, e.g. 'January 1, 2027'. Usually the signing date or today.",
+          "optional": false
+        },
+        {
+          "key": "license_limits",
+          "name": "License Limits",
+          "hint": "Optional. Usage limits, e.g. 'up to 50 named users' or '2 production servers'.",
+          "optional": true
+        },
+        {
+          "key": "payment_process",
+          "name": "Payment Process",
+          "hint": "How payments are made, e.g. 'invoiced monthly, paid by bank transfer'.",
+          "optional": false
+        },
+        {
+          "key": "order_date",
+          "name": "Order Date",
+          "hint": "Date the order is placed or signed.",
+          "optional": false
+        },
+        {
+          "key": "non_renewal_notice_date",
+          "name": "Non-Renewal Notice Date",
+          "hint": "How far before the end of a Subscription Period a party must give notice not to renew, e.g. '30 days before renewal'.",
+          "optional": false
+        },
+        {
+          "key": "deletion_procedure",
+          "name": "Deletion Procedure",
+          "hint": "How the customer removes the software when the license ends, e.g. 'uninstall and certify deletion within 30 days'.",
+          "optional": false
+        },
+        {
+          "key": "additional_warranties",
+          "name": "Additional Warranties",
+          "hint": "Optional. Extra promises beyond the standard warranties, e.g. 'services will meet the specifications in the SOW'.",
+          "optional": true
+        },
+        {
+          "key": "warranty_period",
+          "name": "Warranty Period",
+          "hint": "How long the software warranty lasts, e.g. '90 days from delivery'.",
+          "optional": false
+        },
+        {
+          "key": "general_cap_amount",
+          "name": "General Cap Amount",
+          "hint": "Overall liability cap, e.g. 'fees paid or payable in the 12 months before the claim' or '$100,000'.",
+          "optional": false
+        },
+        {
+          "key": "increased_claims",
+          "name": "Increased Claims",
+          "hint": "Optional. Types of claims subject to a higher liability cap, e.g. 'breach of data protection obligations'.",
+          "optional": true
+        },
+        {
+          "key": "increased_cap_amount",
+          "name": "Increased Cap Amount",
+          "hint": "Optional. The higher cap for Increased Claims, e.g. '3x the fees paid in the prior 12 months'.",
+          "optional": true
+        },
+        {
+          "key": "unlimited_claims",
+          "name": "Unlimited Claims",
+          "hint": "Optional. Types of claims with no liability cap, e.g. 'fraud or wilful misconduct'.",
+          "optional": true
+        },
+        {
+          "key": "provider_covered_claim",
+          "name": "Provider Covered Claim",
+          "hint": "Optional. Third-party claims the provider defends and indemnifies against, e.g. 'IP infringement by the product'.",
+          "optional": true
+        },
+        {
+          "key": "customer_covered_claim",
+          "name": "Customer Covered Claim",
+          "hint": "Optional. Third-party claims the customer defends and indemnifies against, e.g. 'claims about customer content'.",
+          "optional": true
+        },
+        {
+          "key": "governing_law",
+          "name": "Governing Law",
+          "hint": "State or country whose law governs the agreement, e.g. 'Delaware'.",
+          "optional": false
+        },
+        {
+          "key": "chosen_courts",
+          "name": "Chosen Courts",
+          "hint": "Courts that hear disputes, e.g. 'the state and federal courts located in New Castle County, Delaware'.",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "dpa",
+      "kind": "generic",
+      "name": "Data Processing Agreement",
+      "description": "Common Paper Data Processing Agreement for processing personal data on behalf of a customer.",
+      "useWhen": "A provider processes personal data on behalf of a customer (GDPR / UK GDPR / CCPA).",
+      "template": "templates/DPA.md",
+      "parties": [
+        "provider",
+        "customer"
+      ],
+      "fields": [
+        {
+          "key": "provider",
+          "name": "Provider",
+          "hint": "Legal name of the company providing the product or services.",
+          "optional": false
+        },
+        {
+          "key": "customer",
+          "name": "Customer",
+          "hint": "Legal name of the customer company receiving the product or services.",
+          "optional": false
+        },
+        {
+          "key": "categories_of_personal_data",
+          "name": "Categories of Personal Data",
+          "hint": "Types of personal data processed, e.g. 'names, email addresses, usage data'.",
+          "optional": false
+        },
+        {
+          "key": "categories_of_data_subjects",
+          "name": "Categories of Data Subjects",
+          "hint": "Whose personal data it is, e.g. 'customer's employees and end users'.",
+          "optional": false
+        },
+        {
+          "key": "agreement",
+          "name": "Agreement",
+          "hint": "Name of the underlying agreement this DPA supplements, e.g. 'Cloud Service Agreement dated ...'.",
+          "optional": false
+        },
+        {
+          "key": "special_category_data",
+          "name": "Special Category Data",
+          "hint": "Optional. Any sensitive data (health, biometric, etc.) processed. Default: none.",
+          "optional": true
+        },
+        {
+          "key": "special_category_data_restrictions_or_safeguards",
+          "name": "Special Category Data Restrictions or Safeguards",
+          "hint": "Optional. Extra safeguards for special category data, if any is processed.",
+          "optional": true
+        },
+        {
+          "key": "frequency_of_transfer",
+          "name": "Frequency of Transfer",
+          "hint": "How often data is transferred, e.g. 'continuous, for the duration of the Agreement'.",
+          "optional": false
+        },
+        {
+          "key": "nature_and_purpose_of_processing",
+          "name": "Nature and Purpose of Processing",
+          "hint": "What the provider does with the data and why, e.g. 'hosting and processing to provide the Cloud Service'.",
+          "optional": false
+        },
+        {
+          "key": "duration_of_processing",
+          "name": "Duration of Processing",
+          "hint": "How long processing lasts, e.g. 'for the term of the Agreement plus 30 days'.",
+          "optional": false
+        },
+        {
+          "key": "approved_subprocessors",
+          "name": "Approved Subprocessors",
+          "hint": "Optional. Subprocessors already approved: name, location, and task for each.",
+          "optional": true
+        },
+        {
+          "key": "governing_member_state",
+          "name": "Governing Member State",
+          "hint": "EU member state whose law governs the Standard Contractual Clauses, e.g. 'Ireland'.",
+          "optional": false
+        },
+        {
+          "key": "security_policy",
+          "name": "Security Policy",
+          "hint": "Security standards the provider follows, e.g. 'SOC 2 Type II controls' or a link to the policy.",
+          "optional": false
+        },
+        {
+          "key": "provider_security_contact",
+          "name": "Provider Security Contact",
+          "hint": "Email for security and data-protection matters at the provider, e.g. 'security@provider.com'.",
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildChatRequest, type ChatEvent } from "./chat";
 import { streamChat } from "./chatClient";
-import { defaultValues } from "./nda";
-
-const request = buildChatRequest([{ id: "1", role: "user", content: "hi" }], defaultValues(), "2026-11-16");
+const request = buildChatRequest([{ id: "1", role: "user", content: "hi" }], null, {}, "2026-11-16");
 
 /** A streaming Response whose body arrives in the given byte chunks. */
 function streamResponse(chunks: Uint8Array[], init?: ResponseInit) {

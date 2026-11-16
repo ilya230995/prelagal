@@ -1,4 +1,4 @@
-import type { Block, Segment } from "./nda";
+import type { Block, Segment } from "./blocks";
 
 const PAGE = { w: 612, h: 792, margin: 64 }; // US Letter, points
 const CONTENT_W = PAGE.w - PAGE.margin * 2;
@@ -23,8 +23,8 @@ function toWords(segments: Segment[]): Word[] {
   return words;
 }
 
-/** Generates the NDA PDF and triggers a browser download. jsPDF is imported lazily (client only). */
-export async function downloadPdf(blocks: Block[], filename = "Mutual-NDA.pdf") {
+/** Generates the document's PDF and triggers a browser download. jsPDF is imported lazily (client only). */
+export async function downloadPdf(blocks: Block[], filename: string) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   let y = PAGE.margin;
@@ -109,11 +109,12 @@ export async function downloadPdf(blocks: Block[], filename = "Mutual-NDA.pdf") 
         y += 8;
         break;
       case "clause": {
-        const indent = 24;
+        const x0 = PAGE.margin + (block.depth ?? 0) * 22; // nested clauses step right
+        const label = 34; // room for "10.13" / "(iii)"
         ensure(20);
         setFont(false, 10.5);
-        doc.text(block.number, PAGE.margin, y + 10.5);
-        writeRich(block.segments, PAGE.margin + indent, CONTENT_W - indent);
+        doc.text(block.number, x0, y + 10.5);
+        writeRich(block.segments, x0 + label, CONTENT_W - (x0 - PAGE.margin) - label);
         y += 6;
         break;
       }
