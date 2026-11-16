@@ -23,8 +23,12 @@ Use code like these examples in order to use Cerebras.
 
 ```python
 from litellm import completion
-MODEL = "google/gemma-4-31b-it:free"
-EXTRA_BODY = {"provider": {"order": ["cerebras"]}}
+# The "openrouter/" prefix is required for LiteLLM to route via OpenRouter.
+# gpt-oss-120b is served by Cerebras on OpenRouter (Gemma models are not).
+MODEL = "openrouter/openai/gpt-oss-120b"
+# Pin to Cerebras (no fallback) and only use endpoints that support every parameter sent,
+# so Structured Outputs schemas are enforced.
+EXTRA_BODY = {"provider": {"order": ["cerebras"], "allow_fallbacks": False, "require_parameters": True}}
 ```
 
 ### Code to call via Cerebras for a text response

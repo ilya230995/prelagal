@@ -5,6 +5,8 @@ description = "Prelegal V1 backend"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "litellm>=1.109.1",
+    "pydantic>=2.14.3",
     "uvicorn[standard]>=0.32",
 ]
 
