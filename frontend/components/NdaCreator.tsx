@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { buildDocument, defaultValues, todayIso, type NdaValues, type Party } from "@/lib/nda";
+import { useEffect, useId, useMemo, useState } from "react";
+import { buildDocument, defaultValues, MAX_YEARS, todayIso, type NdaValues, type Party } from "@/lib/nda";
 import { downloadPdf } from "@/lib/pdf";
 import { NdaPreview } from "./NdaPreview";
 
@@ -15,6 +15,62 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
       {children}
     </label>
+  );
+}
+
+/** Whole number of years, 1..MAX_YEARS. Keeps its own text so the field can be cleared and retyped;
+ *  valid values update the form immediately, and blur restores the last valid value. */
+function YearsInput({
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  label: string;
+  disabled: boolean;
+}) {
+  const [text, setText] = useState(String(value));
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={MAX_YEARS}
+      step={1}
+      aria-label={label}
+      className={`${input} w-20`}
+      value={text}
+      disabled={disabled}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value.trim() !== "" && Number.isInteger(n) && n >= 1 && n <= MAX_YEARS) onChange(n);
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  );
+}
+
+function Radio({
+  name,
+  id,
+  checked,
+  onSelect,
+  children,
+}: {
+  name: string;
+  id: string;
+  checked: boolean;
+  onSelect: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2 text-sm text-zinc-800">
+      <input type="radio" id={id} name={name} checked={checked} onChange={onSelect} />
+      {children}
+    </div>
   );
 }
 
@@ -35,8 +91,10 @@ function PartyFields({ title, party, onChange }: { title: string; party: Party; 
 }
 
 export function NdaCreator({ terms }: { terms: string }) {
+  const uid = useId();
   const [v, setV] = useState<NdaValues>(() => defaultValues());
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Default the effective date to today; done after mount so the server-rendered shell stays static.
   useEffect(() => {
@@ -47,13 +105,15 @@ export function NdaCreator({ terms }: { terms: string }) {
   const blocks = useMemo(() => buildDocument(terms, v), [terms, v]);
 
   const update = <K extends keyof NdaValues>(k: K, value: NdaValues[K]) => setV((p) => ({ ...p, [k]: value }));
-  const num = (k: "termYears" | "confidentialityYears") => (e: React.ChangeEvent<HTMLInputElement>) =>
-    update(k, Math.max(1, Math.floor(Number(e.target.value)) || 1));
 
   const download = async () => {
     setBusy(true);
+    setError(null);
     try {
       await downloadPdf(blocks);
+    } catch (e) {
+      console.error(e);
+      setError("Couldn’t generate the PDF. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -77,29 +137,25 @@ export function NdaCreator({ terms }: { terms: string }) {
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-zinc-800">MNDA term</legend>
-          <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="radio" checked={v.termKind === "expires"} onChange={() => update("termKind", "expires")} />
-            Expires after
-            <input type="number" min={1} className={`${input} w-20`} value={v.termYears} onChange={num("termYears")} disabled={v.termKind !== "expires"} />
-            year(s)
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="radio" checked={v.termKind === "continues"} onChange={() => update("termKind", "continues")} />
-            Continues until terminated
-          </label>
+          <Radio name="termKind" id={`${uid}-expires`} checked={v.termKind === "expires"} onSelect={() => update("termKind", "expires")}>
+            <label htmlFor={`${uid}-expires`}>Expires after</label>
+            <YearsInput label="MNDA term in years" value={v.termYears} onChange={(n) => update("termYears", n)} disabled={v.termKind !== "expires"} />
+            <span aria-hidden="true">year(s)</span>
+          </Radio>
+          <Radio name="termKind" id={`${uid}-continues`} checked={v.termKind === "continues"} onSelect={() => update("termKind", "continues")}>
+            <label htmlFor={`${uid}-continues`}>Continues until terminated</label>
+          </Radio>
         </fieldset>
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-zinc-800">Term of confidentiality</legend>
-          <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="radio" checked={v.confidentialityKind === "years"} onChange={() => update("confidentialityKind", "years")} />
-            <input type="number" min={1} className={`${input} w-20`} value={v.confidentialityYears} onChange={num("confidentialityYears")} disabled={v.confidentialityKind !== "years"} />
-            year(s) from effective date
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-800">
-            <input type="radio" checked={v.confidentialityKind === "perpetuity"} onChange={() => update("confidentialityKind", "perpetuity")} />
-            In perpetuity
-          </label>
+          <Radio name="confidentialityKind" id={`${uid}-conf-years`} checked={v.confidentialityKind === "years"} onSelect={() => update("confidentialityKind", "years")}>
+            <YearsInput label="Confidentiality term in years" value={v.confidentialityYears} onChange={(n) => update("confidentialityYears", n)} disabled={v.confidentialityKind !== "years"} />
+            <label htmlFor={`${uid}-conf-years`}>year(s) from effective date</label>
+          </Radio>
+          <Radio name="confidentialityKind" id={`${uid}-conf-perpetuity`} checked={v.confidentialityKind === "perpetuity"} onSelect={() => update("confidentialityKind", "perpetuity")}>
+            <label htmlFor={`${uid}-conf-perpetuity`}>In perpetuity</label>
+          </Radio>
         </fieldset>
 
         <Field label="Governing law" hint="State, e.g. Delaware">
@@ -115,6 +171,7 @@ export function NdaCreator({ terms }: { terms: string }) {
         <PartyFields title="Party 1" party={v.party1} onChange={(p) => update("party1", p)} />
         <PartyFields title="Party 2" party={v.party2} onChange={(p) => update("party2", p)} />
 
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <button
           type="submit"
           disabled={busy}

@@ -4,7 +4,7 @@ function Rich({ segments }: { segments: Segment[] }) {
   return (
     <>
       {segments.map((s, i) => (
-        <span key={i} className={`whitespace-pre-line ${s.bold ? "font-semibold" : ""}`}>
+        <span key={i} className={s.bold ? "font-semibold" : undefined}>
           {s.text}
         </span>
       ))}
@@ -12,22 +12,23 @@ function Rich({ segments }: { segments: Segment[] }) {
   );
 }
 
+// The page owns the <h1>, so the document title starts at <h2>.
 export function NdaPreview({ blocks }: { blocks: Block[] }) {
   return (
     <article className="space-y-3 text-[13px] leading-relaxed text-zinc-900">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "title":
-            return <h1 key={i} className="text-2xl font-bold">{b.text}</h1>;
+            return <h2 key={i} className="text-2xl font-bold">{b.text}</h2>;
           case "heading":
-            return <h2 key={i} className="pt-3 text-base font-bold">{b.text}</h2>;
+            return <h3 key={i} className="pt-3 text-base font-bold">{b.text}</h3>;
           case "paragraph":
             return <p key={i}><Rich segments={b.segments} /></p>;
           case "labeled":
             return (
               <div key={i}>
-                <h3 className="font-semibold">{b.label}</h3>
-                <p><Rich segments={b.segments} /></p>
+                <h4 className="font-semibold">{b.label}</h4>
+                {b.lines.map((line, j) => <p key={j}>{line}</p>)}
               </div>
             );
           case "clause":
@@ -42,26 +43,20 @@ export function NdaPreview({ blocks }: { blocks: Block[] }) {
               <table key={i} className="w-full table-fixed border-collapse text-xs">
                 <thead>
                   <tr>
-                    <th className="border border-zinc-400 p-2" />
-                    <th className="border border-zinc-400 p-2">PARTY 1</th>
-                    <th className="border border-zinc-400 p-2">PARTY 2</th>
+                    {b.header.map((h, j) => (
+                      <th key={j} scope="col" className="border border-zinc-400 p-2">
+                        {h || <span className="sr-only">Field</span>}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {(
-                    [
-                      ["Signature", "", ""],
-                      ["Print Name", b.party1.name, b.party2.name],
-                      ["Title", b.party1.title, b.party2.title],
-                      ["Company", b.party1.company, b.party2.company],
-                      ["Notice Address", b.party1.address, b.party2.address],
-                      ["Date", "", ""],
-                    ] as const
-                  ).map(([label, a, c]) => (
+                  {b.rows.map(([label, ...cells]) => (
                     <tr key={label}>
-                      <th className="border border-zinc-400 p-2 text-left font-semibold">{label}</th>
-                      <td className="h-8 border border-zinc-400 p-2 break-words">{a}</td>
-                      <td className="h-8 border border-zinc-400 p-2 break-words">{c}</td>
+                      <th scope="row" className="border border-zinc-400 p-2 text-left font-semibold">{label}</th>
+                      {cells.map((c, j) => (
+                        <td key={j} className="h-8 whitespace-pre-line break-words border border-zinc-400 p-2">{c}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
